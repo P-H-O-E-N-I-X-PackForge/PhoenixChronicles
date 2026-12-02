@@ -1247,5 +1247,8 @@
   "phoenix_chronicles.screen.arrange.snap_off": "Snap to grid: off",
   "phoenix_chronicles.screen.arrange.snap_value": "Snap to grid: %s",
   "phoenix_chronicles.screen.arrange.shape_star": "Star",
-  "phoenix_chronicles.screen.arrange.star_points": "Star points"
+  "phoenix_chronicles.screen.arrange.star_points": "Star points",
+  "key.phoenix_chronicles.swap_quests": "Swap Two Quests (Dev)",
+  "phoenix_chronicles.screen.graph_layout_engine.swapped_quests": "Swapped quest positions",
+  "phoenix_chronicles.screen.graph_layout_engine.swap_needs_two": "Select exactly two quests to swap"
 }

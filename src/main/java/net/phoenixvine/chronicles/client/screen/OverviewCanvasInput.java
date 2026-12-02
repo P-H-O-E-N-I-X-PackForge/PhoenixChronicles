@@ -96,7 +96,10 @@ final class OverviewCanvasInput {
             ChronicleOverviewScreen.NodeHitbox hb = e.getValue();
             if (!hb.visible) continue;
             boolean intersects = hb.x < x1 && hb.x + hb.w > x0 && hb.y < y1 && hb.y + hb.h > y0;
-            if (intersects) screen.editorState.multiSelection.add(e.getKey());
+            if (!intersects) continue;
+            if (screen.boxSelectBaseSelection.contains(e.getKey()))
+                screen.editorState.multiSelection.remove(e.getKey());
+            else screen.editorState.multiSelection.add(e.getKey());
         }
     }
 

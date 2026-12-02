@@ -758,6 +758,25 @@ public class ChronicleOverviewScreen extends Screen
         layoutEngine.rotateChapter90();
     }
 
+    public void swapQuests() {
+        QuestNode a = null;
+        QuestNode b = null;
+        if (editorState.multiSelection.size() == 2) {
+            Iterator<ResourceLocation> it = editorState.multiSelection.iterator();
+            a = QuestTreeRegistry.getQuest(it.next());
+            b = QuestTreeRegistry.getQuest(it.next());
+        } else if (editorState.multiSelection.isEmpty() && editorState.selectedNode != null &&
+                lastHoveredNodeId != null) {
+                    a = editorState.selectedNode;
+                    b = QuestTreeRegistry.getQuest(lastHoveredNodeId);
+                }
+        if (a == null || b == null || a == b) {
+            setFeedback(ChroniclesUIKit.str("phoenix_chronicles.screen.graph_layout_engine.swap_needs_two"));
+            return;
+        }
+        layoutEngine.swap(a, b);
+    }
+
     @Override
     public void openArrange() {
         minecraft.setScreen(new ArrangeScreen(this));

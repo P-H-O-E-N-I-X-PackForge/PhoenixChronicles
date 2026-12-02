@@ -13,6 +13,8 @@ import net.phoenixvine.chronicles.common.model.*;
 import net.phoenixvine.chronicles.common.registry.QuestTreeRegistry;
 import net.phoenixvine.chronicles.network.packet.C2STogglePinPacket;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import java.util.*;
 
 final class OverviewKeys {
@@ -92,6 +94,11 @@ final class OverviewKeys {
     }
 
     boolean tryHandleQuickKeybinds(int key, int scan, boolean ctrl, int mods) {
+        if (screen.isDevMode && ChronicleKeyBindings.SWAP_QUESTS.isActiveAndMatches(InputConstants.getKey(key, scan))) {
+            screen.swapQuests();
+            return true;
+        }
+
         if (ChronicleKeyBindings.SEARCH.matches(key, scan)) {
             screen.openSearchOverlay();
             return true;
