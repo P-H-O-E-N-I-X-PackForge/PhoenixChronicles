@@ -5,8 +5,11 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.client.settings.KeyModifier;
 import net.phoenixvine.chronicles.PhoenixChronicles;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.glfw.GLFW;
 
@@ -83,6 +86,14 @@ public class ChronicleKeyBindings {
             GLFW.GLFW_KEY_SPACE,
             "key.categories.phoenix_chronicles");
 
+    public static final KeyMapping SWAP_QUESTS = new KeyMapping(
+            "key.phoenix_chronicles.swap_quests",
+            KeyConflictContext.UNIVERSAL,
+            KeyModifier.CONTROL,
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_S,
+            "key.categories.phoenix_chronicles");
+
     @SubscribeEvent
     public static void register(@NotNull RegisterKeyMappingsEvent event) {
         event.register(ITEM_LOOKUP);
@@ -99,5 +110,6 @@ public class ChronicleKeyBindings {
         event.register(IMPORT_FTB);
         event.register(OPEN_DEV_WIKI);
         event.register(TOGGLE_QUEST_VIEW);
+        event.register(SWAP_QUESTS);
     }
 }

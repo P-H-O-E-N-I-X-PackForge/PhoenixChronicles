@@ -128,6 +128,19 @@ public class GraphLayoutEngine {
         commitArrangement(nodes, oldPositions, computeArrangement(nodes, settings));
     }
 
+    public void swap(QuestNode a, QuestNode b) {
+        List<QuestNode> nodes = List.of(a, b);
+        Map<ResourceLocation, int[]> before = snapshotPositions(nodes);
+        Map<ResourceLocation, int[]> after = new LinkedHashMap<>();
+        after.put(a.getId(), before.get(b.getId()));
+        after.put(b.getId(), before.get(a.getId()));
+        applyPositions(nodes, after);
+        ctx.setFeedback(ChroniclesUIKit.label("phoenix_chronicles.screen.graph_layout_engine.swapped_quests"));
+        ctx.undoRedo().push(
+                () -> applyPositions(nodes, before),
+                () -> applyPositions(nodes, after));
+    }
+
     public void autoArrangeChapter() {
         arrange(ArrangeLayouts.Settings.of(ArrangeLayouts.Shape.TREE));
     }
