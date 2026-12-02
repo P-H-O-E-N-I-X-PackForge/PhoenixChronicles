@@ -32,6 +32,8 @@ public final class BackgroundRenderUtil {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShaderTexture(0, baseTexture);
+        net.minecraft.client.Minecraft.getInstance().getTextureManager().getTexture(baseTexture).setFilter(true,
+                false);
         RenderSystem.setShader(() -> shader);
 
         if (shader.safeGetUniform("Time") != null) {
