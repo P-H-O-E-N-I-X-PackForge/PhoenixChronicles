@@ -68,31 +68,44 @@ public final class QuestBackgroundBuilder {
         };
     }
 
+    private static final int COVERAGE_SAMPLES = 4;
+    private static final java.util.Map<String, float[]> COVERAGE_CACHE = new java.util.HashMap<>();
+
+    private static float[] coverageFor(String shape, int cells) {
+        String key = (shape == null ? "SQUARE" : shape.toUpperCase(java.util.Locale.ROOT)) + ":" + cells;
+        return COVERAGE_CACHE.computeIfAbsent(key, k -> {
+            float[] grid = new float[cells * cells];
+            int total = COVERAGE_SAMPLES * COVERAGE_SAMPLES;
+            for (int gy = 0; gy < cells; gy++) {
+                for (int gx = 0; gx < cells; gx++) {
+                    int hits = 0;
+                    for (int sy = 0; sy < COVERAGE_SAMPLES; sy++) {
+                        for (int sx = 0; sx < COVERAGE_SAMPLES; sx++) {
+                            float nx = ((gx + (sx + 0.5f) / COVERAGE_SAMPLES) / cells) * 2f - 1f;
+                            float ny = ((gy + (sy + 0.5f) / COVERAGE_SAMPLES) / cells) * 2f - 1f;
+                            if (ShapeMask.inside(shape, nx, ny)) hits++;
+                        }
+                    }
+                    grid[gy * cells + gx] = hits / (float) total;
+                }
+            }
+            return grid;
+        });
+    }
+
     private static void render(@NotNull GuiGraphics g, @NotNull QuestNode node, int x, int y, int size, long animTick,
                                @NotNull List<Layer> layers, int cells) {
         if (layers.isEmpty() || size <= 0) return;
-        String shape = node.getShapeType();
         float cellSize = (float) size / cells;
+        float[] coverageGrid = coverageFor(node.getShapeType(), cells);
 
         for (int gy = 0; gy < cells; gy++) {
             for (int gx = 0; gx < cells; gx++) {
+                float coverage = coverageGrid[gy * cells + gx];
+                if (coverage <= 0f) continue;
                 float px0 = gx * cellSize, py0 = gy * cellSize;
-
-                int hits = 0;
-                float sumNx = 0, sumNy = 0;
-                for (float sy = 0.25f; sy < 1f; sy += 0.5f) {
-                    for (float sx = 0.25f; sx < 1f; sx += 0.5f) {
-                        float px = px0 + cellSize * sx, py = py0 + cellSize * sy;
-                        float nx = (px / size) * 2f - 1f;
-                        float ny = (py / size) * 2f - 1f;
-                        if (ShapeMask.inside(shape, nx, ny)) hits++;
-                        sumNx += nx;
-                        sumNy += ny;
-                    }
-                }
-                if (hits == 0) continue;
-                float coverage = hits / 4f;
-                float nx = sumNx / 4f, ny = sumNy / 4f;
+                float nx = ((gx + 0.5f) / cells) * 2f - 1f;
+                float ny = ((gy + 0.5f) / cells) * 2f - 1f;
                 float dist = (float) Math.sqrt(nx * nx + ny * ny);
                 float angle = (float) Math.atan2(ny, nx);
 

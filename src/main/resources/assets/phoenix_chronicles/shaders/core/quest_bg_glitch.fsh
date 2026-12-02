@@ -37,6 +37,6 @@ void main() {
             clamp(glitchAmt * 2.0, 0.0, 1.0));
     tinted = mix(tinted, vec3(0.25, 1.0, 1.0) * bShift.rgb, clamp(glitchAmt * 2.0, 0.0, 1.0) * 0.6);
 
-    float alpha = max(base.a, max(rShift.a, bShift.a));
+    float alpha = smoothstep(0.35, 0.65, max(base.a, max(rShift.a, bShift.a)));
     fragColor = vec4(tinted, alpha);
 }

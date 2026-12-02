@@ -54,6 +54,16 @@ void main() {
     // Sampler0 is the node's actual shape mask (square/circle/diamond/hexagon/... - see
     // BackgroundRenderUtil.maskTextureFor), not a texture we're drawing - clip to it so the sun
     // fills the node's real silhouette instead of always being a plain circle regardless of shape.
-    float shapeMask = texture(Sampler0, texCoord).a;
-    fragColor = vec4(sunColor, alpha * shapeMask);
+    float shapeMask = smoothstep(0.35, 0.65, texture(Sampler0, texCoord).a);
+
+    // Pointy shapes (star, triangle, cross) have thin tips and notches where a radial effect is
+    // hard-clipped by the mask and looks chopped. Average the mask on a ring around this pixel to
+    // measure how close the edge is, and ease the effect off toward it instead of cutting it.
+    float ring = 0.0;
+    for (int i = 0; i < 8; i++) {
+        float a = float(i) * 0.785398;
+        ring += texture(Sampler0, clamp(texCoord + vec2(cos(a), sin(a)) * 0.07, 0.0, 1.0)).a;
+    }
+    float edgeEase = mix(0.4, 1.0, smoothstep(0.3, 0.95, ring / 8.0));
+    fragColor = vec4(sunColor, alpha * shapeMask * edgeEase);
 }
