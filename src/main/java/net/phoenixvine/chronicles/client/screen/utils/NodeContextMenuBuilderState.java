@@ -70,9 +70,7 @@ public interface NodeContextMenuBuilderState {
 
     void toggleSubtreeCollapse(QuestNode node);
 
-    void autoArrangeChapter();
-
-    void rotateChapter90();
+    void openArrange();
 
     void questPaste();
 

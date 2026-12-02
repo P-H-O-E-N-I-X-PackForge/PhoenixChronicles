@@ -200,8 +200,9 @@ final class OverviewHeader {
 
         ChapterConfig canvasCfg = screen.selectedChapter.isEmpty() ? new ChapterConfig() :
                 ChapterConfig.getEffective(screen.selectedChapter);
-        if (canvasCfg.getColorAlpha() > 0) {
-            g.fill(visW, 0, cr, screen.height, screen.palette.bg);
+        int canvasAlpha = canvasCfg.getColorAlpha();
+        if (canvasAlpha > 0) {
+            g.fill(visW, 0, cr, screen.height, (canvasAlpha << 24) | (screen.palette.bg & 0x00FFFFFF));
         }
 
         g.fill(cr, 0, screen.width, screen.height, screen.palette.panelDark);

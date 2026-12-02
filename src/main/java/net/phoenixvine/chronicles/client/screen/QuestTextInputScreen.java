@@ -55,10 +55,8 @@ public class QuestTextInputScreen extends Screen {
             ""
     };
 
-    /** Index of the "Img" button in the MD2 row; it opens the texture picker instead of inserting fixed text. */
     private static final int MD2_IMAGE_IDX = 8;
 
-    /** Defaults written into a freshly inserted image tag so authors can see what to tweak. */
     private static final int IMG_DEFAULT_W = 128;
     private static final int IMG_DEFAULT_H = 128;
     private static final int IMG_DEFAULT_ROT = 0;
@@ -343,8 +341,7 @@ public class QuestTextInputScreen extends Screen {
 
     private void openImagePicker() {
         Minecraft.getInstance().setScreen(new TextureBrowserScreen(this, rl -> {
-            // Runs before the picker hands control back, so the text area still holds
-            // the author's cursor position and the tag lands where they were typing.
+
             inputBox.forceInsert(buildImageTag(rl));
         }));
     }

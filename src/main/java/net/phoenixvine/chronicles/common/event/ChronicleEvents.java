@@ -395,7 +395,6 @@ public class ChronicleEvents {
 
     private static final String BOOK_GIVEN_KEY = "phoenix_chronicles_book_given";
 
-    /** Hands out the Chronicle book once per player, if the config asks for it. */
     private static void giveBookOnFirstJoin(net.minecraft.server.level.ServerPlayer player) {
         if (!net.phoenixvine.chronicles.common.ChroniclesConfig.GIVE_BOOK_ON_FIRST_JOIN.get()) return;
         net.minecraft.nbt.CompoundTag persisted = player.getPersistentData()

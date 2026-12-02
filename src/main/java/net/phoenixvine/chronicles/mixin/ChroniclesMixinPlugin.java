@@ -21,7 +21,6 @@ public class ChroniclesMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        // All mixins here target GTCEu; only apply them on the supported GT8 line.
         return GTCEuCompat.isAvailable();
     }
 

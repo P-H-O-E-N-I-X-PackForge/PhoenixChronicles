@@ -39,7 +39,6 @@ public class DragController {
     }
 
     public int currentDragSnap() {
-        if (state.dragForceSnap()) return state.gridSnap();
         return state.gridSnapEnabled() ? state.gridSnap() : 1;
     }
 
@@ -201,7 +200,7 @@ public class DragController {
     }
 
     public void renderSnapGridOverlay(@NotNull GuiGraphics g, int cl, int cr) {
-        if (state.gridSnap() <= 1) return;
+        if (!state.gridSnapEnabled() || state.gridSnap() <= 1) return;
         int step = Math.round(state.gridSnap() * ctx.posZoom());
         if (step < 6) return;
 
@@ -219,7 +218,7 @@ public class DragController {
     }
 
     public void renderSnapCursorBox(@NotNull GuiGraphics g, int mx, int my, int cl, int cr) {
-        if (state.gridSnap() <= 1) return;
+        if (!state.gridSnapEnabled() || state.gridSnap() <= 1) return;
         if (mx < cl || mx > cr || my < ChronicleOverviewScreen.HEADER_H || my > ctx.height()) return;
 
         int snap = state.gridSnap();

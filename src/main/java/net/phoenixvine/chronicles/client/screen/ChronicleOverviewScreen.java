@@ -294,7 +294,6 @@ public class ChronicleOverviewScreen extends Screen
     int gridSnap = 8;
     boolean gridSnapEnabled = true;
     private GridDisplayMode gridDisplayMode = GridDisplayMode.ON_DRAG;
-    boolean dragForceSnap = false;
 
     private long openTimeMs = -1;
     private ResourceLocation tooltipHoverNodeId = null;
@@ -751,14 +750,43 @@ public class ChronicleOverviewScreen extends Screen
         }
     }
 
-    @Override
     public void autoArrangeChapter() {
         layoutEngine.autoArrangeChapter();
     }
 
-    @Override
     public void rotateChapter90() {
         layoutEngine.rotateChapter90();
+    }
+
+    @Override
+    public void openArrange() {
+        minecraft.setScreen(new ArrangeScreen(this));
+    }
+
+    public Set<ResourceLocation> multiSelectionIds() {
+        return Set.copyOf(editorState.multiSelection);
+    }
+
+    public List<QuestNode> arrangeTargets() {
+        return layoutEngine.arrangeTargets();
+    }
+
+    public Map<ResourceLocation, int[]> snapshotPositions(List<QuestNode> nodes) {
+        return layoutEngine.snapshotPositions(nodes);
+    }
+
+    public Map<ResourceLocation, int[]> computeArrangement(List<QuestNode> nodes,
+                                                           ArrangeLayouts.Settings settings) {
+        return layoutEngine.computeArrangement(nodes, settings);
+    }
+
+    public void previewArrangement(List<QuestNode> nodes, Map<ResourceLocation, int[]> positions) {
+        layoutEngine.previewPositions(nodes, positions);
+    }
+
+    public void commitArrangement(List<QuestNode> nodes, Map<ResourceLocation, int[]> oldPositions,
+                                  Map<ResourceLocation, int[]> newPositions) {
+        layoutEngine.commitArrangement(nodes, oldPositions, newPositions);
     }
 
     private void propagateTestUnlocks() {
@@ -863,6 +891,13 @@ public class ChronicleOverviewScreen extends Screen
             }
         }
         buildLineCache();
+    }
+
+    public void panViewBy(int dx, int dy) {
+        viewOffX += dx;
+        viewOffY += dy;
+        pendingPanDX += dx;
+        pendingPanDY += dy;
     }
 
     void panCanvas(int dx, int dy) {
@@ -1247,8 +1282,10 @@ public class ChronicleOverviewScreen extends Screen
 
         FrameProfiler.begin("background");
 
+        boolean alignmentGridShown = editorState.draggedNode != null && gridSnapEnabled && gridSnap > 1 &&
+                (gridDisplayMode == GridDisplayMode.ALWAYS || gridDisplayMode == GridDisplayMode.ON_DRAG);
         CanvasBackgroundRenderer.drawBackground(g, cl, HEADER_H, cr, height, selectedChapter, posZoom(), viewOffX,
-                viewOffY, this.gridSnap);
+                viewOffY, this.gridSnap, alignmentGridShown);
 
         BackgroundPictureRenderer.render(g, cl, HEADER_H, cr, height, selectedChapter, posZoom(), viewOffX, viewOffY);
         if (pictureEditMode != null) {
@@ -1369,8 +1406,6 @@ public class ChronicleOverviewScreen extends Screen
             }
         }
 
-        // Bulk-ops bar must be drawn BEFORE every context menu: all of them draw at z=400 with depth
-        // test off, so whichever is drawn last wins and the bar was painting over right-click menus.
         if (isDevMode && editorState.multiSelection.size() >= 2) {
             bulkOpsPanel.render(g, mx, my, cl);
         }
@@ -1823,10 +1858,6 @@ public class ChronicleOverviewScreen extends Screen
     @Override
     public boolean gridSnapEnabled() {
         return gridSnapEnabled;
-    }
-
-    public boolean dragForceSnap() {
-        return dragForceSnap;
     }
 
     public Map<ResourceLocation, NodeHitbox> nodeButtons() {

@@ -174,11 +174,6 @@ public class QuestFileLoader {
                 QuestTreeRegistry.getRootChapters().size() + " root(s)).");
     }
 
-    /**
-     * A quest whose prerequisite was deleted still named it in its file, with nothing in the editor to take it out
-     * again. After a full load every quest that exists is registered, so what is still missing is gone for good:
-     * drop those entries from the file.
-     */
     private static void healMissingPrerequisites(List<QuestRecord> records) {
         for (QuestRecord rec : records) {
             boolean missing = false;

@@ -85,7 +85,6 @@ final class OverviewKeys {
             screen.editorState.draggedNode = null;
             screen.pickupPlaceActive = false;
             screen.middleDragPickupActive = false;
-            screen.dragForceSnap = false;
             screen.rebuild();
             return true;
         }

@@ -1792,8 +1792,6 @@ public class QuestCreatorScreen extends Screen {
         try {
             ResourceLocation questId = ResourceLocation.fromNamespaceAndPath("phoenix_chronicles", id);
 
-            // The id is derived from the title, so two quests with the same name used to share an id and the
-            // new one silently overwrote the old one (file, registry entry and lang keys). Never overwrite.
             boolean creatingOrRenaming = editingNode == null || !editingNode.getId().equals(questId);
             if (creatingOrRenaming) {
                 QuestNode clash = QuestTreeRegistry.getQuest(questId);
