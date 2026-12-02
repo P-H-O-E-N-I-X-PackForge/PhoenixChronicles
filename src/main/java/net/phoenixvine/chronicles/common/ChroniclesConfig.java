@@ -2,7 +2,6 @@ package net.phoenixvine.chronicles.common;
 
 import net.minecraftforge.common.ForgeConfigSpec;
 
-/** Server-side switches of the quest engine. The file is {@code config/phoenix_chronicles-common.toml}. */
 public final class ChroniclesConfig {
 
     public static final ForgeConfigSpec SPEC;

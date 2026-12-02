@@ -11,17 +11,6 @@ import org.objectweb.asm.tree.ClassNode;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/**
- * Single source of truth for "should the GregTech features be on, and for which GT API line?".
- * <p>
- * Chronicles supports the GTM 7 and GTM 8 lines. Being "some GTCEu" is not enough: forks and odd snapshots
- * change the internals the mixins target, and a mixin that cannot find its target crashes the game on load.
- * So the integration is only enabled when the installed GTCEu is recognised as 7 or 8 AND the exact classes
- * and methods our mixins inject into are really there. Anything else leaves every GT feature switched off.
- * <p>
- * Uses {@link LoadingModList} and reads class bytes straight from the mod file, so it is safe to call from the
- * mixin plugin (before {@code ModList} exists) as well as at runtime. This class must never import GTCEu classes.
- */
 public final class GTCEuCompat {
 
     private GTCEuCompat() {}
@@ -32,14 +21,12 @@ public final class GTCEuCompat {
 
     private static Integer cachedLine;
 
-    /** 8 for the GTM 8 line, 7 for GTM 7, or -1 when GTCEu is absent or not safely supported. */
     public static int apiLine() {
         Integer c = cachedLine;
         if (c == null) cachedLine = c = detect();
         return c;
     }
 
-    /** True only when GTCEu is present, recognised, and every mixin target we need exists. */
     public static boolean isAvailable() {
         return apiLine() != -1;
     }
@@ -48,7 +35,6 @@ public final class GTCEuCompat {
         return apiLine() == 8;
     }
 
-    /** True when some GTCEu is installed but we refuse to hook it (for diagnostics). */
     public static boolean isUnsupportedPresent() {
         LoadingModList list = LoadingModList.get();
         return list != null && list.getModFileById(GTCEU_MOD_ID) != null && !isAvailable();
@@ -77,12 +63,11 @@ public final class GTCEuCompat {
             if (!declares(recipeLogic, "onRecipeFinish", "()V", "lastRecipe")) return -1;
             return line;
         } catch (Throwable t) {
-            // Any failure reading the install means we can't vouch for it: stay disabled.
+
             return -1;
         }
     }
 
-    /** Does the class file declare the given method (and field, if non-null)? */
     private static boolean declares(Path classFile, String method, String desc, String field) throws Exception {
         if (classFile == null || !Files.exists(classFile)) return false;
         ClassNode node = new ClassNode();

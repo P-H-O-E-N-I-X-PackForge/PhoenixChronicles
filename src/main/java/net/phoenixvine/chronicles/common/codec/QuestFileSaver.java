@@ -529,11 +529,6 @@ public class QuestFileSaver {
         deleteStrayFilesForId(node);
     }
 
-    /**
-     * Removes any other quest file that declares this quest's id. Older duplicate/paste builds wrote
-     * {@code <id>_copy.snbt} files that still carried the ORIGINAL id; deleting the quest only removed
-     * {@code <id>.snbt}, so the stray copy was loaded again on the next launch and the quest "came back".
-     */
     private static void deleteStrayFilesForId(QuestNode node) {
         String id = node.getId().getPath();
         Path root = Minecraft.getInstance().gameDirectory.toPath()
@@ -553,7 +548,7 @@ public class QuestFileSaver {
                         Files.deleteIfExists(p.resolveSibling(stem + ".md"));
                     }
                 } catch (Exception ignored) {
-                    // unreadable / not a quest file: leave it alone
+
                 }
             }
         } catch (IOException e) {
@@ -562,10 +557,6 @@ public class QuestFileSaver {
         }
     }
 
-    /**
-     * Takes prerequisite entries out of a quest's file when they name a quest that no longer exists, so a quest whose
-     * prerequisite was deleted does not keep pointing at nothing. Returns how many entries were dropped.
-     */
     public static int dropMissingPrerequisites(QuestNode node) {
         int[] dropped = { 0 };
         patchNodeTag(node, tag -> {
@@ -686,12 +677,6 @@ public class QuestFileSaver {
         return newPath;
     }
 
-    /**
-     * Parses quest SNBT with the same parser the loader uses. Copy/duplicate used to patch the raw text with
-     * regexes ({@code id:} / {@code positionX:}); the saver writes quoted keys ({@code "id": ...}) so those
-     * never matched, and copies kept the original id and position, which made the loader skip them or stack
-     * them exactly on top of the original.
-     */
     private static CompoundTag parseCopySource(String snbt) throws IOException {
         try {
             return net.minecraft.nbt.TagParser.parseTag(snbt);
@@ -700,7 +685,6 @@ public class QuestFileSaver {
         }
     }
 
-    /** True when the text parses as SNBT and carries a quest id (keys may be quoted, as the saver writes them). */
     public static boolean looksLikeQuestSnbt(String src) {
         if (src == null || src.isBlank()) return false;
         try {
@@ -710,7 +694,6 @@ public class QuestFileSaver {
         }
     }
 
-    /** Gives a copied quest its new id, fresh task ids, and a position offset from the original. */
     private static void finishCopy(CompoundTag tag, String newId, int offset, QuestNode source) {
         tag.putString("id", newId);
         QuestCopyTransform.regenerateAllTaskIds(tag);
@@ -720,7 +703,7 @@ public class QuestFileSaver {
         if (hasX) tag.putInt("positionX", tag.getInt("positionX") + offset);
         if (hasY) tag.putInt("positionY", tag.getInt("positionY") + offset);
         if (!hasX && !hasY && source != null) {
-            // No stored position (auto-laid-out quest): without this the copy would sit exactly on the original.
+
             tag.putInt("positionX", source.getCustomX() + offset);
             tag.putInt("positionY", source.getCustomY() + offset);
             tag.putBoolean("position_is_center", true);

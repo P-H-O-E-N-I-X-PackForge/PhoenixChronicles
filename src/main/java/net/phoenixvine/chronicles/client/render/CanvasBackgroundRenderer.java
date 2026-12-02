@@ -27,7 +27,8 @@ public final class CanvasBackgroundRenderer {
     }
 
     public static void drawBackground(GuiGraphics g, int x1, int y1, int x2, int y2,
-                                      String selectedChapter, float zoom, int viewOffX, int viewOffY, int gridSnap) {
+                                      String selectedChapter, float zoom, int viewOffX, int viewOffY, int gridSnap,
+                                      boolean hideBackgroundDots) {
         ChapterConfig cfg = selectedChapter.isEmpty() ? new ChapterConfig() :
                 ChapterConfig.getEffective(selectedChapter);
         int tint = cfg.getColor();
@@ -41,7 +42,9 @@ public final class CanvasBackgroundRenderer {
 
         ChapterConfig.CanvasOverride eff = cfg.resolveCanvas();
         switch (eff.style) {
-            case DOT_GRID -> drawDotGrid(g, x1, y1, x2, y2, zoom, viewOffX, viewOffY, gridSnap);
+            case DOT_GRID -> {
+                if (!hideBackgroundDots) drawDotGrid(g, x1, y1, x2, y2, zoom, viewOffX, viewOffY, gridSnap);
+            }
             case GRID_LINES -> drawGridLines(g, x1, y1, x2, y2, zoom, viewOffX, viewOffY, gridSnap);
             case HEX_GRID -> drawHexGrid(g, x1, y1, x2, y2, zoom, viewOffX, viewOffY, gridSnap);
             case DIAGONAL_LINES -> drawDiagonalLines(g, x1, y1, x2, y2, zoom, viewOffX, viewOffY, gridSnap);

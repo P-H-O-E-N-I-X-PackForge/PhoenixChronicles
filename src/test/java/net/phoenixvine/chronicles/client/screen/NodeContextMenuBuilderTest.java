@@ -242,10 +242,7 @@ class NodeContextMenuBuilderTest {
         public void toggleSubtreeCollapse(QuestNode node) {}
 
         @Override
-        public void autoArrangeChapter() {}
-
-        @Override
-        public void rotateChapter90() {}
+        public void openArrange() {}
 
         @Override
         public void questPaste() {}
@@ -323,7 +320,7 @@ class NodeContextMenuBuilderTest {
         assertTrue(anyLabelContains(items, "Show stats"));
         assertTrue(anyLabelContains(items, "Grid Snap"));
         assertTrue(anyLabelContains(items, "New group here"));
-        assertTrue(anyLabelContains(items, "Auto-arrange chapter"));
+        assertTrue(anyLabelContains(items, "Arrange chapter"));
         assertFalse(anyLabelContains(items, "Edit Quest"), "no node is selected, so node-only items must be absent");
         assertFalse(anyLabelContains(items, "Chain selected"), "fewer than 2 selected, chain/fan must be absent");
     }
@@ -338,6 +335,8 @@ class NodeContextMenuBuilderTest {
 
         assertTrue(anyLabelContains(items, "Chain selected"));
         assertTrue(anyLabelContains(items, "Fan from leftmost"));
+        assertTrue(anyLabelContains(items, "Arrange selected (2)"));
+        assertFalse(anyLabelContains(items, "Arrange chapter"), "with a selection the entry names the selection");
     }
 
     @Test

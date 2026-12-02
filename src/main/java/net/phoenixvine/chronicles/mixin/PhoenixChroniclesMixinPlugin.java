@@ -16,7 +16,6 @@ public class PhoenixChroniclesMixinPlugin implements IMixinConfigPlugin {
     private static final String RECIPE_FINISHED_MIXIN = "net.phoenixvine.chronicles.mixin.GTRecipeFinishedMixin";
     private static final String RECIPE_FINISHED_MIXIN_GTM8 = "net.phoenixvine.chronicles.mixin.GTRecipeFinishedMixinGtm8";
 
-    /** GT API line (7 / 8), or -1 when GT is absent or its internals don't match what the mixins target. */
     private static int gtceuApi() {
         return GTCEuCompat.apiLine();
     }

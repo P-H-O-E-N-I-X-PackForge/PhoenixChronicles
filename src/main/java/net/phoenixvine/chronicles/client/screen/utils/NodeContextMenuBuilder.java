@@ -262,19 +262,14 @@ public class NodeContextMenuBuilder {
                     }));
                 }));
         items.add(ChronicleOverviewScreen.CtxItem.sep());
-        items.add(new ChronicleOverviewScreen.CtxItem(
-                ChroniclesUIKit.str("phoenix_chronicles.screen.node_context_menu_builder.auto_arrange_chapter"), "§e",
-                false, false,
+        int selected = editorState.multiSelection.size();
+        String label = selected > 0 ?
+                ChroniclesUIKit.str("phoenix_chronicles.screen.node_context_menu_builder.arrange_selected", selected) :
+                ChroniclesUIKit.str("phoenix_chronicles.screen.node_context_menu_builder.arrange_chapter");
+        items.add(new ChronicleOverviewScreen.CtxItem(label, "§e", false, false,
                 () -> {
                     state.setCtxOpen(false);
-                    state.autoArrangeChapter();
-                }));
-        items.add(new ChronicleOverviewScreen.CtxItem(
-                ChroniclesUIKit.str("phoenix_chronicles.screen.node_context_menu_builder.rotate_chapter_90"), "§e",
-                false, false,
-                () -> {
-                    state.setCtxOpen(false);
-                    state.rotateChapter90();
+                    state.openArrange();
                 }));
     }
 

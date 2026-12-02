@@ -74,125 +74,66 @@ public class GraphLayoutEngine {
                 Math.round(ChronicleOverviewScreen.NODE_SIZE * ctx.rawZoom()));
     }
 
-    public void autoArrangeChapter() {
-        final int X_STRIDE = 80;
-        final int Y_STRIDE = 56;
-        final int ORIGIN_X = 30;
-        final int ORIGIN_Y = 30;
-
-        String selectedChapter = ctx.selectedChapter();
-        List<QuestNode> nodes = QuestTreeRegistry.getAllQuests().values().stream()
-                .filter(n -> selectedChapter.equalsIgnoreCase(n.getChapter()))
+    public List<QuestNode> arrangeTargets() {
+        String chapter = ctx.selectedChapter();
+        Set<ResourceLocation> selection = layoutState.multiSelectionIds();
+        return QuestTreeRegistry.getAllQuests().values().stream()
+                .filter(n -> chapter.equalsIgnoreCase(n.getChapter()))
+                .filter(n -> selection.isEmpty() || selection.contains(n.getId()))
                 .toList();
-        if (nodes.isEmpty()) return;
+    }
 
-        Map<ResourceLocation, int[]> oldPositions = new HashMap<>();
-        for (QuestNode n : nodes) oldPositions.put(n.getId(), new int[] { n.getCustomX(), n.getCustomY() });
+    public Map<ResourceLocation, int[]> snapshotPositions(List<QuestNode> nodes) {
+        Map<ResourceLocation, int[]> out = new LinkedHashMap<>();
+        for (QuestNode n : nodes) out.put(n.getId(), new int[] { n.getCustomX(), n.getCustomY() });
+        return out;
+    }
 
-        Map<ResourceLocation, Integer> layer = new HashMap<>();
-
-        Queue<QuestNode> queue = new ArrayDeque<>();
+    public Map<ResourceLocation, int[]> computeArrangement(List<QuestNode> nodes, ArrangeLayouts.Settings settings) {
+        List<ArrangeLayouts.Item> items = new ArrayList<>();
         for (QuestNode n : nodes) {
-            boolean isRoot = n.getPrerequisites().stream()
-                    .noneMatch(p -> selectedChapter.equalsIgnoreCase(p.getChapter()));
-            if (isRoot) {
-                layer.put(n.getId(), 0);
-                queue.add(n);
-            }
+            List<ResourceLocation> prereqs = new ArrayList<>();
+            for (QuestNode p : n.getPrerequisites()) prereqs.add(p.getId());
+            items.add(new ArrangeLayouts.Item(n.getId(), n.getCustomX(), n.getCustomY(), prereqs));
         }
+        return ArrangeLayouts.compute(items, settings);
+    }
 
-        if (queue.isEmpty()) {
-            nodes.forEach(n -> layer.put(n.getId(), 0));
+    public void previewPositions(List<QuestNode> nodes, Map<ResourceLocation, int[]> positions) {
+        for (QuestNode n : nodes) {
+            int[] pos = positions.get(n.getId());
+            if (pos != null) n.setCustomPosition(pos[0], pos[1]);
         }
-        int safety = nodes.size() * nodes.size();
-        while (!queue.isEmpty() && safety-- > 0) {
-            QuestNode n = queue.poll();
-            int myLayer = layer.getOrDefault(n.getId(), 0);
-            for (QuestNode child : n.getChildren()) {
-                if (!selectedChapter.equalsIgnoreCase(child.getChapter())) continue;
-                int childLayer = layer.getOrDefault(child.getId(), -1);
-                if (childLayer < myLayer + 1) {
-                    layer.put(child.getId(), myLayer + 1);
-                    queue.add(child);
-                }
-            }
-        }
-
-        nodes.forEach(n -> layer.putIfAbsent(n.getId(), 0));
-
-        Map<Integer, List<QuestNode>> byLayer = new TreeMap<>();
-        for (QuestNode n : nodes) byLayer.computeIfAbsent(layer.get(n.getId()), k -> new ArrayList<>()).add(n);
-
-        for (Map.Entry<Integer, List<QuestNode>> e : byLayer.entrySet()) {
-            if (e.getKey() == 0) continue;
-            e.getValue().sort(Comparator.comparingDouble(n -> {
-                List<QuestNode> prereqs = n.getPrerequisites().stream()
-                        .filter(p -> selectedChapter.equalsIgnoreCase(p.getChapter())).toList();
-                if (prereqs.isEmpty()) return 0.0;
-                return prereqs.stream()
-                        .mapToInt(p -> byLayer.getOrDefault(layer.getOrDefault(p.getId(), 0), List.of()).indexOf(p))
-                        .average().orElse(0.0);
-            }));
-        }
-
-        for (Map.Entry<Integer, List<QuestNode>> e : byLayer.entrySet()) {
-            int lyr = e.getKey();
-            List<QuestNode> layerNodes = e.getValue();
-            for (int slot = 0; slot < layerNodes.size(); slot++) {
-                int x = ORIGIN_X + lyr * X_STRIDE;
-                int y = ORIGIN_Y + slot * Y_STRIDE;
-                layerNodes.get(slot).setCustomPosition(x, y);
-            }
-        }
-
-        for (QuestNode n : nodes) QuestFileSaver.saveOneQuestToDisk(n, false);
-        layoutState.resetViewOffset();
         dragState.rebuild();
-        ctx.setFeedback(ChroniclesUIKit.label("phoenix_chronicles.screen.graph_layout_engine.auto_arranged_d_quest_s"),
-                nodes.size());
+    }
 
-        Map<ResourceLocation, int[]> newPositions = new HashMap<>();
-        for (QuestNode n : nodes) newPositions.put(n.getId(), new int[] { n.getCustomX(), n.getCustomY() });
+    public void commitArrangement(List<QuestNode> nodes, Map<ResourceLocation, int[]> oldPositions,
+                                  Map<ResourceLocation, int[]> newPositions) {
+        for (QuestNode n : nodes) {
+            int[] pos = newPositions.get(n.getId());
+            if (pos != null) n.setCustomPosition(pos[0], pos[1]);
+            QuestFileSaver.saveOneQuestToDisk(n, false);
+        }
+        dragState.rebuild();
+        ctx.setFeedback(ChroniclesUIKit.label("phoenix_chronicles.screen.arrange.arranged_d_quest_s"), nodes.size());
         ctx.undoRedo().push(
                 () -> applyPositions(nodes, oldPositions),
                 () -> applyPositions(nodes, newPositions));
     }
 
-    public void rotateChapter90() {
-        String selectedChapter = ctx.selectedChapter();
-        List<QuestNode> nodes = QuestTreeRegistry.getAllQuests().values().stream()
-                .filter(n -> selectedChapter.equalsIgnoreCase(n.getChapter()))
-                .toList();
+    public void arrange(ArrangeLayouts.Settings settings) {
+        List<QuestNode> nodes = arrangeTargets();
         if (nodes.isEmpty()) return;
+        Map<ResourceLocation, int[]> oldPositions = snapshotPositions(nodes);
+        commitArrangement(nodes, oldPositions, computeArrangement(nodes, settings));
+    }
 
-        Map<ResourceLocation, int[]> oldPositions = new HashMap<>();
-        for (QuestNode n : nodes) oldPositions.put(n.getId(), new int[] { n.getCustomX(), n.getCustomY() });
+    public void autoArrangeChapter() {
+        arrange(ArrangeLayouts.Settings.of(ArrangeLayouts.Shape.TREE));
+    }
 
-        int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
-        for (QuestNode n : nodes) {
-            minX = Math.min(minX, n.getCustomX());
-            maxX = Math.max(maxX, n.getCustomX());
-            minY = Math.min(minY, n.getCustomY());
-            maxY = Math.max(maxY, n.getCustomY());
-        }
-        int cx = (minX + maxX) / 2;
-        int cy = (minY + maxY) / 2;
-
-        Map<ResourceLocation, int[]> newPositions = new HashMap<>();
-        for (QuestNode n : nodes) {
-            int x = n.getCustomX(), y = n.getCustomY();
-            int newX = cx - (y - cy);
-            int newY = cy + (x - cx);
-            newPositions.put(n.getId(), new int[] { newX, newY });
-        }
-
-        applyPositions(nodes, newPositions);
-        ctx.setFeedback(ChroniclesUIKit.label("phoenix_chronicles.screen.graph_layout_engine.rotated_d_quest_s_in"),
-                nodes.size());
-
-        ctx.undoRedo().push(
-                () -> applyPositions(nodes, oldPositions),
-                () -> applyPositions(nodes, newPositions));
+    public void rotateChapter90() {
+        arrange(ArrangeLayouts.Settings.keep().withAngle(90));
     }
 
     private void applyPositions(List<QuestNode> nodes, Map<ResourceLocation, int[]> positions) {

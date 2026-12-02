@@ -75,7 +75,6 @@ public final class QuestCopyTransform {
         tag.put(key, out);
     }
 
-    /** Fresh task ids for every task in a quest tag, including variant tasks. */
     public static void regenerateAllTaskIds(CompoundTag tag) {
         regenerateTaskIds(tag.getList("tasks", Tag.TAG_COMPOUND));
         if (tag.contains("variants")) {

@@ -106,7 +106,6 @@ final class OverviewCanvasInput {
             screen.dragController.finalizeDragRelease();
             screen.editorState.draggedNode = null;
             screen.pickupPlaceActive = false;
-            screen.dragForceSnap = false;
             screen.softRebuild();
             if (!wasBulk)
                 screen.setFeedback(ChroniclesUIKit.str("phoenix_chronicles.screen.overview_canvas_input.placed"));
@@ -121,7 +120,6 @@ final class OverviewCanvasInput {
             screen.dragController.finalizeDragRelease();
             screen.editorState.draggedNode = null;
             screen.middleDragPickupActive = false;
-            screen.dragForceSnap = false;
             screen.softRebuild();
             if (!wasBulk)
                 screen.setFeedback(ChroniclesUIKit.str("phoenix_chronicles.screen.overview_canvas_input.placed"));
@@ -212,7 +210,6 @@ final class OverviewCanvasInput {
                         screen.dragGrabX = (int) mx - e.getValue().getX();
                         screen.dragGrabY = (int) my - e.getValue().getY();
                         screen.editorState.selectedNode = screen.editorState.draggedNode;
-                        screen.dragForceSnap = true;
                         screen.middleDragPickupActive = QuestChroniclesSettings.get()
                                 .isMiddleClickPickupPlace();
                         if (screen.editorState.subgraphMode) screen.rebuildSubgraph();
@@ -448,7 +445,6 @@ final class OverviewCanvasInput {
         if (screen.editorState.draggedNode != null && !screen.pickupPlaceActive) {
             screen.dragController.finalizeDragRelease();
             screen.editorState.draggedNode = null;
-            screen.dragForceSnap = false;
             screen.softRebuild();
             return true;
         }
@@ -464,7 +460,6 @@ final class OverviewCanvasInput {
         if (btn == 2 && screen.editorState.draggedNode != null && !screen.middleDragPickupActive) {
             screen.dragController.finalizeDragRelease();
             screen.editorState.draggedNode = null;
-            screen.dragForceSnap = false;
             screen.softRebuild();
             return true;
         }
