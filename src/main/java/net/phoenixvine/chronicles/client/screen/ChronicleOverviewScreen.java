@@ -544,6 +544,7 @@ public class ChronicleOverviewScreen extends Screen
         refreshPalette();
         QuestGroupManager.invalidate();
         openTimeMs = System.currentTimeMillis();
+        SeenQuestTracker.baseline(QuestTreeRegistry.getAllQuests().keySet());
         rebuild();
     }
 
