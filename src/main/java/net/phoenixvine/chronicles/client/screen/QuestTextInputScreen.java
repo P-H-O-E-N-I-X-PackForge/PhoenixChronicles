@@ -34,9 +34,11 @@ public class QuestTextInputScreen extends Screen {
     };
 
     private static final String[] MD_LABELS = { "B", "I", "H", "-", "[]", "T", "R", "PB" };
-    private static final String[] MD_INSERTS = {
-            "**", "*", "# ", "- ", "[](url)", "[](tip:msg)", "{reset}", "\n---\n"
+    private static final String[][] MD_FORMATS = {
+            { "**", "**" }, { "*", "*" }, { "# ", "" }, { "- ", "" }, { "[", "](url)" }, { "[", "](tip:msg)" },
+            { "", "{reset}" }, { "", "\n---\n" }
     };
+    private static final int MD_LINK_IDX = 4;
     private static final String[] MD_TIPS = {
             "phoenix_chronicles.screen.text_input.md_tip.bold",
             "phoenix_chronicles.screen.text_input.md_tip.italic",
@@ -49,10 +51,10 @@ public class QuestTextInputScreen extends Screen {
     };
 
     private static final String[] MD2_LABELS = { "1.", "[x]", ">", "`c`", "```", "Tbl", "!", ":::", "Img" };
-    private static final String[] MD2_INSERTS = {
-            "1. ", "- [ ] ", "> ", "`code`", "\n```\n\ncode\n```\n",
-            "\n| A | B |\n|---|---|\n| a | b |\n", ":::warning Title\n\n:::\n", ":::spoiler Title\n\n:::\n",
-            ""
+    private static final String[][] MD2_FORMATS = {
+            { "1. ", "" }, { "- [ ] ", "" }, { "> ", "" }, { "`", "`" }, { "\n```\n", "\n```\n" },
+            { "", "\n| A | B |\n|---|---|\n| a | b |\n" }, { ":::warning Title\n", "\n:::\n" },
+            { ":::spoiler Title\n", "\n:::\n" }, { "", "" }
     };
 
     private static final int MD2_IMAGE_IDX = 8;
@@ -284,7 +286,7 @@ public class QuestTextInputScreen extends Screen {
             if (!hexVal.startsWith("#")) hexVal = "#" + hexVal;
             if (hexVal.length() == 7) {
                 setInitialFocus(inputBox);
-                inputBox.forceInsert("{" + hexVal.toUpperCase() + "}");
+                inputBox.wrapSelection("{" + hexVal.toUpperCase() + "}", "");
             }
             return true;
         }
@@ -298,7 +300,7 @@ public class QuestTextInputScreen extends Screen {
             int cx = boxX + i * (size + gap);
             if (mx >= cx && mx < cx + size && my >= pickerY && my < pickerY + size) {
                 setInitialFocus(inputBox);
-                inputBox.forceInsert("§" + COLOR_CODES[i]);
+                inputBox.wrapSelection("§" + COLOR_CODES[i], "");
                 return true;
             }
         }
@@ -311,7 +313,12 @@ public class QuestTextInputScreen extends Screen {
             int bx = fStartX + i * (fBtnW + fGap);
             if (mx >= bx && mx < bx + fBtnW && my >= fRowY && my < fRowY + 12) {
                 setInitialFocus(inputBox);
-                inputBox.forceInsert(MD_INSERTS[i]);
+                String[] format = MD_FORMATS[i];
+                if (i == MD_LINK_IDX) {
+                    String url = clipboardUrl();
+                    if (url != null) format = new String[] { "[", "](" + url + ")" };
+                }
+                inputBox.wrapSelection(format[0], format[1]);
                 return true;
             }
         }
@@ -326,7 +333,7 @@ public class QuestTextInputScreen extends Screen {
                     return true;
                 }
                 setInitialFocus(inputBox);
-                inputBox.forceInsert(MD2_INSERTS[i]);
+                inputBox.wrapSelection(MD2_FORMATS[i][0], MD2_FORMATS[i][1]);
                 return true;
             }
         }
@@ -339,10 +346,17 @@ public class QuestTextInputScreen extends Screen {
         return false;
     }
 
+    private static String clipboardUrl() {
+        String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
+        if (clip == null) return null;
+        clip = clip.trim();
+        return clip.matches("(?i)https?://\\S+") ? clip : null;
+    }
+
     private void openImagePicker() {
         Minecraft.getInstance().setScreen(new TextureBrowserScreen(this, rl -> {
 
-            inputBox.forceInsert(buildImageTag(rl));
+            inputBox.wrapSelection("", buildImageTag(rl));
         }));
     }
 

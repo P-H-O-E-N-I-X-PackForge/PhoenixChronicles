@@ -357,10 +357,9 @@ public class BulkOpsPanel {
                 savedContent.put(n, QuestFileSaver.readRawSnbt(n));
                 savedPaths.put(n, QuestFileSaver.getQuestSnbtPath(n));
                 QuestTreeRegistry.removeQuest(id);
-
-                state.deleteQuestFiles(n);
             }
         }
+        QuestFileSaver.deleteQuestFiles(savedContent.keySet());
         editorState.multiSelection.clear();
         state.rebuild();
         ctx.setFeedback(ChroniclesUIKit.label("phoenix_chronicles.screen.bulk_ops_panel.deleted_d_quests"), count);
@@ -372,10 +371,8 @@ public class BulkOpsPanel {
                     }
                     state.rebuild();
                 }, () -> {
-                    for (QuestNode n : savedContent.keySet()) {
-                        QuestTreeRegistry.removeQuest(n.getId());
-                        state.deleteQuestFiles(n);
-                    }
+                    for (QuestNode n : savedContent.keySet()) QuestTreeRegistry.removeQuest(n.getId());
+                    QuestFileSaver.deleteQuestFiles(savedContent.keySet());
                     state.rebuild();
                 });
     }

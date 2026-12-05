@@ -17,7 +17,9 @@ import net.phoenixvine.chronicles.client.render.ChroniclesUIKit;
 
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -38,6 +40,13 @@ public class MultilineTextArea extends AbstractWidget {
     private int scrollLines = 0;
     private int lastCursorForScroll = -1;
     private Consumer<String> responder;
+
+    private static final int MAX_UNDO = 200;
+    private static final long TYPING_MERGE_MS = 900;
+    private final Deque<EditState> undoStack = new ArrayDeque<>();
+    private final Deque<EditState> redoStack = new ArrayDeque<>();
+    private boolean lastEditWasTyping = false;
+    private long lastTypedAt = 0;
 
     private String lastWrappedText = null;
     private int lastWrapWidth = -1;
@@ -92,6 +101,36 @@ public class MultilineTextArea extends AbstractWidget {
         return idx != -1 ? new int[] { idx, idx + len } : new int[] { cursor, cursor };
     }
 
+    private EditState editState() {
+        return new EditState(textField.value(), textField.cursor());
+    }
+
+    private void recordUndo(EditState before) {
+        if (!undoStack.isEmpty() && undoStack.peek().equals(before)) return;
+        undoStack.push(before);
+        if (undoStack.size() > MAX_UNDO) undoStack.removeLast();
+        redoStack.clear();
+    }
+
+    private void restore(EditState state) {
+        textField.setValue(state.value());
+        textField.seekCursor(Whence.ABSOLUTE, Math.min(state.cursor(), state.value().length()));
+        lastEditWasTyping = false;
+        fireChanged();
+    }
+
+    public void undo() {
+        if (undoStack.isEmpty()) return;
+        redoStack.push(editState());
+        restore(undoStack.pop());
+    }
+
+    public void redo() {
+        if (redoStack.isEmpty()) return;
+        undoStack.push(editState());
+        restore(redoStack.pop());
+    }
+
     public void forceInsert(String text) {
         String full = textField.value();
         int cursor = textField.cursor();
@@ -104,10 +143,34 @@ public class MultilineTextArea extends AbstractWidget {
         }
         String updated = full.substring(0, start) + text + full.substring(end);
         if (updated.length() <= maxLength) {
+            recordUndo(editState());
+            lastEditWasTyping = false;
             textField.setValue(updated);
             textField.seekCursor(Whence.ABSOLUTE, start + text.length());
             fireChanged();
         }
+    }
+
+    public void wrapSelection(String before, String after) {
+        String full = textField.value();
+        int start = textField.cursor(), end = start;
+        boolean selected = textField.hasSelection();
+        if (selected) {
+            int[] bounds = selectionBounds(full, textField.getSelectedText());
+            start = bounds[0];
+            end = bounds[1];
+        }
+        String updated = full.substring(0, start) + before + full.substring(start, end) + after +
+                full.substring(end);
+        if (updated.length() > maxLength) return;
+        recordUndo(editState());
+        lastEditWasTyping = false;
+        textField.setValue(updated);
+        int cursor;
+        if (selected) cursor = end + before.length() + after.length();
+        else cursor = start + before.length() + (before.isEmpty() ? after.length() : 0);
+        textField.seekCursor(Whence.ABSOLUTE, cursor);
+        fireChanged();
     }
 
     private int rawWidth(String text) {
@@ -347,6 +410,15 @@ public class MultilineTextArea extends AbstractWidget {
             return true;
         }
         if (Screen.hasControlDown()) {
+            if (kc == GLFW.GLFW_KEY_Z) {
+                if (Screen.hasShiftDown()) redo();
+                else undo();
+                return true;
+            }
+            if (kc == GLFW.GLFW_KEY_Y) {
+                redo();
+                return true;
+            }
             if (kc == GLFW.GLFW_KEY_C) {
                 if (textField.hasSelection()) {
                     Minecraft.getInstance().keyboardHandler.setClipboard(textField.getSelectedText());
@@ -368,7 +440,12 @@ public class MultilineTextArea extends AbstractWidget {
                 return true;
             }
         }
+        EditState before = editState();
         if (textField.keyPressed(kc)) {
+            if (!before.value().equals(textField.value())) {
+                recordUndo(before);
+                lastEditWasTyping = false;
+            }
             fireChanged();
             return true;
         }
@@ -394,8 +471,14 @@ public class MultilineTextArea extends AbstractWidget {
     @Override
     public boolean charTyped(char ch, int mods) {
         if (isFocused() && SharedConstants.isAllowedChatCharacter(ch)) {
+            EditState before = editState();
             textField.insertText(Character.toString(ch));
             convertTypedCodes();
+            long now = System.currentTimeMillis();
+            boolean merge = lastEditWasTyping && now - lastTypedAt < TYPING_MERGE_MS && !Character.isWhitespace(ch);
+            if (!merge && !before.value().equals(textField.value())) recordUndo(before);
+            lastEditWasTyping = true;
+            lastTypedAt = now;
             fireChanged();
             return true;
         }
@@ -404,6 +487,10 @@ public class MultilineTextArea extends AbstractWidget {
 
     @Override
     protected void updateWidgetNarration(NarrationElementOutput out) {}
+
+    private record EditState(String value, int cursor) {
+
+    }
 
     private record LinePos(int start, int end, String text) {
 
