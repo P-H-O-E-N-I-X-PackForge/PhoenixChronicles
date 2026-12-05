@@ -55,7 +55,7 @@ public class ChroniclesClient {
     private static ResourceLocation wikiTexturePath(ResourceLocation loc) {
         String path = loc.getPath();
         if (!path.startsWith("textures/")) path = "textures/" + path;
-        if (!path.endsWith(".png")) path = path + ".png";
+        if (!path.endsWith(".png") && !path.endsWith(".gif")) path = path + ".png";
         return path.equals(loc.getPath()) ? loc : ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), path);
     }
 

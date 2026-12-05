@@ -2,6 +2,8 @@ package net.phoenixvine.chronicles.client.util;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 
@@ -10,8 +12,16 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -36,6 +46,9 @@ public final class AnimatedTexture {
     private static final Layout NOT_ANIMATED = new Layout(0, 0, 0, 0, new int[0], new int[0], 0);
     private static final Map<ResourceLocation, Layout> LAYOUTS = new HashMap<>();
 
+    private static final Map<ResourceLocation, ResourceLocation> SHEETS = new HashMap<>();
+    private static final Map<ResourceLocation, Boolean> SELF_ANIMATED = new HashMap<>();
+
     private AnimatedTexture() {}
 
     public static void blit(@NotNull GuiGraphics g, @NotNull ResourceLocation tex, int x, int y, int w, int h) {
@@ -45,19 +58,76 @@ public final class AnimatedTexture {
             return;
         }
 
+        if (SELF_ANIMATED.computeIfAbsent(tex, t -> holdsSingleFrame(t, layout))) {
+            tex = SHEETS.computeIfAbsent(tex, AnimatedTexture::registerSheetCopy);
+        }
+
         int frame = currentFrame(layout);
         int cols = Math.max(1, layout.texW() / layout.frameW());
-        float u = (frame % cols) * layout.frameW();
-        float v = (frame / cols) * layout.frameH();
-        g.blit(tex, x, y, w, h, u, v, layout.frameW(), layout.frameH(), layout.texW(), layout.texH());
+        float u0 = (float) ((frame % cols) * layout.frameW()) / layout.texW();
+        float v0 = (float) ((frame / cols) * layout.frameH()) / layout.texH();
+        float u1 = u0 + (float) layout.frameW() / layout.texW();
+        float v1 = v0 + (float) layout.frameH() / layout.texH();
+        drawQuad(g, tex, x, y, w, h, u0, v0, u1, v1);
+    }
+
+    private static void drawQuad(GuiGraphics g, ResourceLocation tex, int x, int y, int w, int h, float u0, float v0,
+                                 float u1, float v1) {
+        Matrix4f pose = g.pose().last().pose();
+        RenderSystem.setShaderTexture(0, tex);
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.enableBlend();
+        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        buffer.vertex(pose, x, y, 0).uv(u0, v0).endVertex();
+        buffer.vertex(pose, x, y + h, 0).uv(u0, v1).endVertex();
+        buffer.vertex(pose, x + w, y + h, 0).uv(u1, v1).endVertex();
+        buffer.vertex(pose, x + w, y, 0).uv(u1, v0).endVertex();
+        BufferUploader.drawWithShader(buffer.end());
+    }
+
+    static void registerSheet(@NotNull ResourceLocation tex, int texW, int texH, int frameW, int frameH, int[] ticks) {
+        int[] index = new int[ticks.length];
+        int total = 0;
+        for (int i = 0; i < ticks.length; i++) {
+            index[i] = i;
+            total += ticks[i];
+        }
+        LAYOUTS.put(tex, ticks.length < 2 ? NOT_ANIMATED : new Layout(texW, texH, frameW, frameH, index, ticks, total));
+    }
+
+    private static ResourceLocation registerSheetCopy(ResourceLocation tex) {
+        ResourceLocation copy = ResourceLocation.fromNamespaceAndPath("phoenix_chronicles",
+                "animated_sheet/" + tex.getNamespace() + "/" + tex.getPath().toLowerCase(java.util.Locale.ROOT));
+        try (InputStream is = Minecraft.getInstance().getResourceManager().getResource(tex).orElseThrow().open()) {
+            Minecraft.getInstance().getTextureManager().register(copy, new DynamicTexture(NativeImage.read(is)));
+        } catch (Exception e) {
+            return tex;
+        }
+        return copy;
+    }
+
+    private static boolean holdsSingleFrame(ResourceLocation tex, Layout layout) {
+        RenderSystem.bindTexture(Minecraft.getInstance().getTextureManager().getTexture(tex).getId());
+        int glH = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
+        return glH > 0 && glH < layout.texH();
     }
 
     public static void invalidate(@NotNull ResourceLocation tex) {
         LAYOUTS.remove(tex);
+        SELF_ANIMATED.remove(tex);
+        releaseSheet(SHEETS.remove(tex));
     }
 
     public static void invalidateAll() {
         LAYOUTS.clear();
+        SELF_ANIMATED.clear();
+        SHEETS.values().forEach(AnimatedTexture::releaseSheet);
+        SHEETS.clear();
+    }
+
+    private static void releaseSheet(@Nullable ResourceLocation sheet) {
+        if (sheet != null) Minecraft.getInstance().getTextureManager().release(sheet);
     }
 
     private static int currentFrame(Layout layout) {

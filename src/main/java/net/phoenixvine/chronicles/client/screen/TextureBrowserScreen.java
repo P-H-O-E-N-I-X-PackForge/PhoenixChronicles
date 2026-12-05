@@ -233,7 +233,7 @@ public class TextureBrowserScreen extends Screen {
 
     private static boolean isImageFile(Path p) {
         String name = p.toString().toLowerCase();
-        return name.endsWith(".png") || name.endsWith(".jpg") || name.endsWith(".jpeg");
+        return name.endsWith(".png") || name.endsWith(".jpg") || name.endsWith(".jpeg") || name.endsWith(".gif");
     }
 
     private static String shortName(ResourceLocation rl) {

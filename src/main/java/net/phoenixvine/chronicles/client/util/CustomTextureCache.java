@@ -44,8 +44,9 @@ public final class CustomTextureCache {
         }
 
         try (InputStream is = Files.newInputStream(file)) {
-            NativeImage img = NativeImage.read(is);
-            NATIVE_SIZE.put(key, new int[] { img.getWidth(), img.getHeight() });
+            NativeImage img = rel.toLowerCase(java.util.Locale.ROOT).endsWith(".gif") ? GifSheet.load(rl, file) :
+                    NativeImage.read(is);
+            NATIVE_SIZE.put(key, GifSheet.frameSize(rl, img));
             DynamicTexture tex = new DynamicTexture(img);
             Minecraft.getInstance().getTextureManager().register(rl, tex);
             RESOLVED.put(key, rl);
