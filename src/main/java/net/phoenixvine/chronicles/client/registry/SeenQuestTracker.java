@@ -59,16 +59,9 @@ public final class SeenQuestTracker {
         }
     }
 
-    private static final Set<ResourceLocation> debugLogged = new HashSet<>();
-
     public static boolean isSeen(ResourceLocation questId) {
         sync(currentKey());
-        boolean result = seen.contains(questId);
-        if (!result && debugLogged.add(questId)) {
-            PhoenixChronicles.LOGGER.info("[Chronicles] NEW badge for {} key={} loadedKey={} seen={} baselined={}",
-                    questId, currentKey(), loadedKey, seen.size(), baselined);
-        }
-        return result;
+        return seen.contains(questId);
     }
 
     public static void clear() {

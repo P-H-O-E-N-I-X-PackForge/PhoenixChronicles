@@ -11,6 +11,7 @@ import net.phoenixvine.chronicles.client.profiler.FrameProfiler;
 import net.phoenixvine.chronicles.client.render.ChroniclesThemePalette;
 import net.phoenixvine.chronicles.client.rich.ChroniclesConditionalBlockParser;
 import net.phoenixvine.chronicles.client.screen.ChronicleOverviewScreen;
+import net.phoenixvine.chronicles.client.util.AnimatedTexture;
 import net.phoenixvine.chronicles.client.util.CustomTextureCache;
 import net.phoenixvine.chronicles.common.codec.QuestChroniclesSettings;
 import net.phoenixvine.chronicles.common.registry.DependencyLineStyleRegistry;
@@ -44,6 +45,7 @@ public class ChroniclesClient {
 
         ChroniclesThemePalette.refresh(PhoenixTheme.current());
         WikiRichTextRenderer.registerImageResolver(loc -> CustomTextureCache.resolve(wikiTexturePath(loc)));
+        WikiRichTextRenderer.registerImageBlitter(AnimatedTexture::blit);
 
         BlockParserRegistry.DEFAULT.registerFirst(new ChroniclesConditionalBlockParser());
 
@@ -53,7 +55,7 @@ public class ChroniclesClient {
     private static ResourceLocation wikiTexturePath(ResourceLocation loc) {
         String path = loc.getPath();
         if (!path.startsWith("textures/")) path = "textures/" + path;
-        if (!path.endsWith(".png")) path = path + ".png";
+        if (!path.endsWith(".png") && !path.endsWith(".gif")) path = path + ".png";
         return path.equals(loc.getPath()) ? loc : ResourceLocation.fromNamespaceAndPath(loc.getNamespace(), path);
     }
 
