@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -512,20 +513,28 @@ public class QuestFileSaver {
     }
 
     public static void deleteQuestFiles(QuestNode node) {
-        QuestFileWatcher.suppressNextReload();
-        try {
-            Path snbt = getQuestSnbtPath(node);
-            Files.deleteIfExists(snbt);
-            Files.deleteIfExists(snbt.resolveSibling(node.getId().getPath() + ".md"));
-        } catch (IOException e) {
-            System.err.println(
-                    "[Phoenix Chronicles] Failed to delete files for '" + node.getId() + "': " + e.getMessage());
-        }
-        deleteStrayFilesForId(node);
+        deleteQuestFiles(List.of(node));
     }
 
-    private static void deleteStrayFilesForId(QuestNode node) {
-        String id = node.getId().getPath();
+    public static void deleteQuestFiles(Collection<QuestNode> nodes) {
+        if (nodes.isEmpty()) return;
+        QuestFileWatcher.suppressNextReload();
+        Set<String> ids = new HashSet<>();
+        for (QuestNode node : nodes) {
+            ids.add(node.getId().getPath());
+            try {
+                Path snbt = getQuestSnbtPath(node);
+                Files.deleteIfExists(snbt);
+                Files.deleteIfExists(snbt.resolveSibling(node.getId().getPath() + ".md"));
+            } catch (IOException e) {
+                System.err.println(
+                        "[Phoenix Chronicles] Failed to delete files for '" + node.getId() + "': " + e.getMessage());
+            }
+        }
+        deleteStrayFilesForIds(ids);
+    }
+
+    private static void deleteStrayFilesForIds(Set<String> ids) {
         Path root = Minecraft.getInstance().gameDirectory.toPath()
                 .resolve("config").resolve("phoenix_chronicles").resolve("quests");
         if (!Files.isDirectory(root)) return;
@@ -533,12 +542,12 @@ public class QuestFileSaver {
             for (Path p : walk.filter(Files::isRegularFile).filter(f -> f.toString().endsWith(".snbt")).toList()) {
                 String name = p.getFileName().toString();
                 String stem = name.substring(0, name.length() - 5);
-                if (stem.equals(id)) continue;
+                if (ids.contains(stem)) continue;
                 try {
                     String text = Files.readString(p, StandardCharsets.UTF_8);
-                    if (!text.contains(id)) continue;
+                    if (ids.stream().noneMatch(text::contains)) continue;
                     CompoundTag tag = net.minecraft.nbt.TagParser.parseTag(text);
-                    if (id.equals(tag.getString("id").toLowerCase(Locale.ROOT))) {
+                    if (ids.contains(tag.getString("id").toLowerCase(Locale.ROOT))) {
                         Files.deleteIfExists(p);
                         Files.deleteIfExists(p.resolveSibling(stem + ".md"));
                     }
@@ -547,8 +556,7 @@ public class QuestFileSaver {
                 }
             }
         } catch (IOException e) {
-            System.err.println("[Phoenix Chronicles] Failed to sweep stray files for '" + node.getId() + "': " +
-                    e.getMessage());
+            System.err.println("[Phoenix Chronicles] Failed to sweep stray files: " + e.getMessage());
         }
     }
 

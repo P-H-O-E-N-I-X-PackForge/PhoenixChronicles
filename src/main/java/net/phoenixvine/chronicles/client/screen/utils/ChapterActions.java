@@ -135,9 +135,9 @@ public class ChapterActions {
         Runnable applyDelete = () -> {
             for (QuestNode n : questsInChapter) {
                 QuestTreeRegistry.removeQuest(n.getId());
-                QuestFileSaver.deleteQuestFiles(n);
                 if (editorState.selectedNode == n) editorState.selectedNode = null;
             }
+            QuestFileSaver.deleteQuestFiles(questsInChapter);
 
             try {
                 Path f = ChronicleOverviewScreen.chaptersFile();
