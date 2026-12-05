@@ -251,7 +251,7 @@ public class QuestTextInputScreen extends Screen {
             g.fill(cx, pickerY, cx + 1, pickerY + size, hov ? C_ACCENT : 0xFF333333);
             g.fill(cx + size - 1, pickerY, cx + size, pickerY + size, hov ? C_ACCENT : 0xFF333333);
             if (hov) {
-                g.renderTooltip(font, Component.literal("§" + COLOR_CODES[i] + "§" + COLOR_CODES[i]), mx, my);
+                g.renderTooltip(font, Component.literal("§" + COLOR_CODES[i] + "&" + COLOR_CODES[i]), mx, my);
             }
         }
     }
@@ -286,7 +286,7 @@ public class QuestTextInputScreen extends Screen {
             if (!hexVal.startsWith("#")) hexVal = "#" + hexVal;
             if (hexVal.length() == 7) {
                 setInitialFocus(inputBox);
-                inputBox.wrapSelection("{" + hexVal.toUpperCase() + "}", "");
+                inputBox.wrapSelection("{" + hexVal.toUpperCase() + "}", inputBox.hasSelection() ? "{reset}" : "");
             }
             return true;
         }
@@ -300,7 +300,8 @@ public class QuestTextInputScreen extends Screen {
             int cx = boxX + i * (size + gap);
             if (mx >= cx && mx < cx + size && my >= pickerY && my < pickerY + size) {
                 setInitialFocus(inputBox);
-                inputBox.wrapSelection("§" + COLOR_CODES[i], "");
+                inputBox.wrapSelection("§" + COLOR_CODES[i],
+                        inputBox.hasSelection() && COLOR_CODES[i] != 'r' ? "§r" : "");
                 return true;
             }
         }

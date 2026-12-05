@@ -119,6 +119,10 @@ public class MultilineTextArea extends AbstractWidget {
         fireChanged();
     }
 
+    public boolean hasSelection() {
+        return textField.hasSelection();
+    }
+
     public void undo() {
         if (undoStack.isEmpty()) return;
         redoStack.push(editState());
