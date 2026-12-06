@@ -102,7 +102,10 @@ public class QuestCreatorScreen extends Screen {
             new ShapeMeta("DIAMOND", "◆"), new ShapeMeta("HEXAGON", "⬡"),
             new ShapeMeta("TRIANGLE", "▲"), new ShapeMeta("STAR", "★"),
             new ShapeMeta("PENTAGON", "⬠"), new ShapeMeta("SHIELD", "❖"),
-            new ShapeMeta("CROSS", "✚"), new ShapeMeta("CUSTOM", "▩"),
+            new ShapeMeta("CROSS", "✚"), new ShapeMeta("OCTAGON", "⯃"),
+            new ShapeMeta("GEAR", "⚙"), new ShapeMeta("HEART", "❤"),
+            new ShapeMeta("BOLT", "⚡"), new ShapeMeta("ARROW", "➤"),
+            new ShapeMeta("SPARKLE", "✦"), new ShapeMeta("CUSTOM", "▩"),
             new ShapeMeta("NONE", "◌"),
     };
 
@@ -551,6 +554,8 @@ public class QuestCreatorScreen extends Screen {
                             rebuildWidgets();
                         }
                     })
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(
+                            Component.translatable("phoenix_chronicles.shape." + sm.id().toLowerCase())))
                     .bounds(sX + i * shapeSlot, rowY, shapeSlot - 1, FIELD_H).build());
         }
         y = rowY + FIELD_H + ROW_GAP;

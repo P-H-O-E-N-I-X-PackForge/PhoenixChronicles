@@ -24,6 +24,8 @@ public class QuestTextInputScreen extends Screen {
     private static final int C_BTN_HOV = 0xFF22222E;
     private static final int C_GREEN = 0xFF1A2A1A;
 
+    private Component pendingTip;
+
     private static final char[] COLOR_CODES = {
             '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f', 'r'
     };
@@ -144,6 +146,7 @@ public class QuestTextInputScreen extends Screen {
 
         super.render(g, mx, my, partial);
 
+        pendingTip = null;
         renderHexRow(g, mx, my);
         renderColorPicker(g, mx, my);
         renderFormatButtons(g, mx, my);
@@ -154,6 +157,8 @@ public class QuestTextInputScreen extends Screen {
                 ChroniclesUIKit.str("phoenix_chronicles.screen.quest_text_input.confirm"), C_GREEN);
         drawBtn(g, mx, my, px + pw / 2 + 3, btnY, half, 16,
                 ChroniclesUIKit.str("phoenix_chronicles.screen.quest_text_input.cancel"), C_BTN);
+
+        if (pendingTip != null) g.renderTooltip(font, pendingTip, mx, my);
     }
 
     private void renderHexRow(GuiGraphics g, int mx, int my) {
@@ -190,7 +195,7 @@ public class QuestTextInputScreen extends Screen {
             g.fill(bx, rowY, bx + btnW, rowY + 12, hov ? C_BTN_HOV : C_BTN);
             if (hov) {
                 g.fill(bx, rowY, bx + btnW, rowY + 1, C_ACCENT);
-                g.renderTooltip(font, Component.translatable(MD_TIPS[i]), mx, my);
+                pendingTip = Component.translatable(MD_TIPS[i]);
             }
 
             String displayLabel = MD_LABELS[i];
@@ -213,7 +218,7 @@ public class QuestTextInputScreen extends Screen {
                 Component tip = i == MD2_IMAGE_IDX ?
                         Component.translatableWithFallback(MD2_TIPS[i], "Insert image (opens picker)") :
                         Component.translatable(MD2_TIPS[i]);
-                g.renderTooltip(font, tip, mx, my);
+                pendingTip = tip;
             }
             g.drawCenteredString(font, MD2_LABELS[i], bx + bw / 2, rowY + 2, hov ? 0xFFFFFFFF : 0xFFAAAAAA);
         }
@@ -250,9 +255,7 @@ public class QuestTextInputScreen extends Screen {
             g.fill(cx, pickerY + size - 1, cx + size, pickerY + size, hov ? C_ACCENT : 0xFF333333);
             g.fill(cx, pickerY, cx + 1, pickerY + size, hov ? C_ACCENT : 0xFF333333);
             g.fill(cx + size - 1, pickerY, cx + size, pickerY + size, hov ? C_ACCENT : 0xFF333333);
-            if (hov) {
-                g.renderTooltip(font, Component.literal("§" + COLOR_CODES[i] + "&" + COLOR_CODES[i]), mx, my);
-            }
+            if (hov) pendingTip = Component.literal("&" + COLOR_CODES[i]);
         }
     }
 

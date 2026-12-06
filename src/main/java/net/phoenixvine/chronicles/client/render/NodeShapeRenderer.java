@@ -158,7 +158,10 @@ public final class NodeShapeRenderer {
             case "DIAMOND", "TRIANGLE" -> 0.6f;
             case "SHIELD" -> 0.75f;
             case "HEXAGON", "PENTAGON" -> 0.85f;
-            default -> 1.0f;
+            default -> {
+                NodePolygons.Poly poly = NodePolygons.get(shape);
+                yield poly != null ? poly.iconInset() : 1.0f;
+            }
         };
     }
 
@@ -485,6 +488,32 @@ public final class NodeShapeRenderer {
         int[] ox = { x0, x1, x1, ax1, ax1, x1, x1, x0, x0, ax0, ax0, x0, x0 };
         int[] oy = { ay0, ay0, y0, y0, ay0, ay0, ay1, ay1, ay0, ay0, y0, y0, ay0 };
         for (int i = 0; i < 12; i++) queueLineQuad(g, ox[i], oy[i], ox[i + 1], oy[i + 1], thickness, color);
+    }
+
+    public static void fillPolyShape(GuiGraphics g, NodePolygons.Poly poly, int x, int y, int sz, int color) {
+        double gs = guiScale();
+        float cx = (float) ((x + sz / 2f) * gs), cy = (float) ((y + sz / 2f) * gs);
+        float r = (float) ((sz / 2f - 1) * gs);
+        float[] px = new float[poly.size()], py = new float[poly.size()];
+        for (int i = 0; i < poly.size(); i++) {
+            px[i] = cx + poly.xs()[i] * r;
+            py[i] = cy + poly.ys()[i] * r;
+        }
+        g.pose().pushPose();
+        g.pose().scale((float) (1.0 / gs), (float) (1.0 / gs), 1f);
+        fillPolygon(g, px, py, (int) Math.floor(cy - r), (int) Math.ceil(cy + r), color);
+        g.pose().popPose();
+    }
+
+    public static void outlinePolyShape(GuiGraphics g, NodePolygons.Poly poly, int x, int y, int sz, int color,
+                                        int thickness) {
+        float cx = x + sz / 2f, cy = y + sz / 2f, r = sz / 2f - 1;
+        int n = poly.size();
+        for (int i = 0; i < n; i++) {
+            int j = (i + 1) % n;
+            queueLineQuad(g, cx + poly.xs()[i] * r, cy + poly.ys()[i] * r, cx + poly.xs()[j] * r,
+                    cy + poly.ys()[j] * r, thickness, color);
+        }
     }
 
     public static void fillPolygon(GuiGraphics g, float[] vx, float[] vy, int yMin, int yMax, int color) {
