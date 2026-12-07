@@ -265,7 +265,10 @@ public class DependencyLineRenderer {
             case "TRIANGLE" -> 6;
             case "SHIELD" -> 7;
             case "CROSS" -> 8;
-            default -> 0;
+            default -> {
+                int index = NodePolygons.indexOf(s);
+                yield index < 0 ? 0 : 100 + index;
+            }
         };
     }
 
@@ -372,7 +375,10 @@ public class DependencyLineRenderer {
             case 6 -> triangleBoundaryRadius(angle, size / 2f - 1f);
             case 7 -> shieldBoundaryRadius(angle, size / 2f - 1f);
             case 8 -> concaveVisualFloor(crossBoundaryRadius(angle, size / 2f - 1f), size / 2f - 1f);
-            default -> size / 2f;
+            default -> {
+                NodePolygons.Poly poly = shapeKind >= 100 ? NodePolygons.byIndex(shapeKind - 100) : null;
+                yield poly != null ? NodePolygons.boundaryRadius(poly, angle, size / 2f - 1f) : size / 2f;
+            }
         };
     }
 

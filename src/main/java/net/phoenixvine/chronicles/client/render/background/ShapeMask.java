@@ -1,5 +1,7 @@
 package net.phoenixvine.chronicles.client.render.background;
 
+import net.phoenixvine.chronicles.client.render.NodePolygons;
+
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -17,7 +19,10 @@ final class ShapeMask {
             case "PENTAGON" -> insidePolygon(nx, ny, regularPolygonVerts(5, 1f));
             case "SHIELD" -> insideShield(nx, ny);
             case "CROSS" -> insideCross(nx, ny);
-            default -> Math.abs(nx) <= 1f && Math.abs(ny) <= 1f;
+            default -> {
+                NodePolygons.Poly poly = NodePolygons.get(shape);
+                yield poly != null ? insidePolygon(nx, ny, poly.verts()) : Math.abs(nx) <= 1f && Math.abs(ny) <= 1f;
+            }
         };
     }
 

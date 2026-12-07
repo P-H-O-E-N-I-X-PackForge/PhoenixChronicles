@@ -27,7 +27,7 @@ class BulkOpsPanelTest {
     private static final int SLOT_W = 14;
     private static final int START_X = BX + 6;
     private static final int SLOT_Y = BY + 24;
-    private static final int SHAPE_COUNT = 10;
+    private static final int SHAPE_COUNT = 16;
     private static final int ACT_X = START_X + SHAPE_COUNT * (SLOT_W + 2) + 8;
     private static final int DEL_X = ACT_X + 62;
     private static final int ROW_H = 13;

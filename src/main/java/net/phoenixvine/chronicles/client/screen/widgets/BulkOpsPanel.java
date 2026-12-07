@@ -27,11 +27,12 @@ public class BulkOpsPanel {
 
     public static final int PANEL_H = 51;
     private static final int ROW_H = 13;
-    private static final int PANEL_W = 360;
+    private static final int PANEL_W = 420;
 
     private static final String[] SHAPE_IDS = { "SQUARE", "CIRCLE", "DIAMOND", "HEXAGON", "TRIANGLE", "STAR",
-            "PENTAGON", "SHIELD", "CROSS", "CUSTOM" };
-    private static final String[] SHAPE_GLYPHS = { "■", "●", "◆", "⬡", "▲", "★", "⬠", "❖", "✚", "▩" };
+            "PENTAGON", "SHIELD", "CROSS", "OCTAGON", "GEAR", "HEART", "BOLT", "ARROW", "SPARKLE", "CUSTOM" };
+    private static final String[] SHAPE_GLYPHS = { "■", "●", "◆", "⬡", "▲", "★", "⬠", "❖", "✚", "⯃", "⚙", "❤", "⚡", "➤",
+            "✦", "▩" };
     private static final String[] SIZE_LABELS = { "Tiny", "Small", "Normal", "Large", "Huge" };
 
     private final ScreenContext ctx;

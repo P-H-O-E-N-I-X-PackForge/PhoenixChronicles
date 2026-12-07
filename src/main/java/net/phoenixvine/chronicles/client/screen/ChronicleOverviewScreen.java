@@ -1279,9 +1279,6 @@ public class ChronicleOverviewScreen extends Screen
 
         RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, false);
 
-        for (Runnable r : pendingDeferredDraws) r.run();
-        pendingDeferredDraws.clear();
-
         if (stampComplete && QuestChroniclesSettings.get().isShowChapterStamp()) {
             g.enableScissor(cl, HEADER_H, cr, height);
             net.phoenixvine.chronicles.client.render.ChapterStamp.draw(g, font,
@@ -1291,6 +1288,9 @@ public class ChronicleOverviewScreen extends Screen
         }
 
         if (minimapOpen) renderMinimap(g, mx, my, cl, cr);
+
+        for (Runnable r : pendingDeferredDraws) r.run();
+        pendingDeferredDraws.clear();
 
         FrameProfiler.end("TOTAL render()");
         FrameProfiler.endFrame();

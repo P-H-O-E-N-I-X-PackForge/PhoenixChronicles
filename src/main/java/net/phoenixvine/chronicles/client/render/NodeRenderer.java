@@ -311,7 +311,11 @@ public class NodeRenderer {
                 case "PENTAGON" -> NodeShapeRenderer.fillPentagon(g, hx, hy, hsz, hlColor);
                 case "SHIELD" -> NodeShapeRenderer.fillShield(g, hx, hy, hsz, hlColor);
                 case "CROSS" -> NodeShapeRenderer.fillCross(g, hx, hy, hsz, hlColor);
-                default -> g.fill(hx, hy, hx + hsz, hy + hsz, hlColor);
+                default -> {
+                    NodePolygons.Poly poly = NodePolygons.get(shape);
+                    if (poly != null) NodeShapeRenderer.fillPolyShape(g, poly, hx, hy, hsz, hlColor);
+                    else g.fill(hx, hy, hx + hsz, hy + hsz, hlColor);
+                }
             }
         }
 
@@ -338,7 +342,11 @@ public class NodeRenderer {
                 case "NONE" -> {
 
                 }
-                default -> NodeShapeRenderer.queueFillRect(g, x + 2, y + 2, x + sz + 2, y + sz + 2, 0x44000000);
+                default -> {
+                    NodePolygons.Poly poly = NodePolygons.get(shape);
+                    if (poly != null) NodeShapeRenderer.fillPolyShape(g, poly, x + 2, y + 2, sz, 0x44000000);
+                    else NodeShapeRenderer.queueFillRect(g, x + 2, y + 2, x + sz + 2, y + sz + 2, 0x44000000);
+                }
             }
         }
 
@@ -413,6 +421,12 @@ public class NodeRenderer {
                 }
             }
             default -> {
+                NodePolygons.Poly poly = NodePolygons.get(shape);
+                if (poly != null) {
+                    if (!hasBackground) NodeShapeRenderer.fillPolyShape(g, poly, fx, fy, fsz, fill);
+                    NodeShapeRenderer.outlinePolyShape(g, poly, x, y, sz, border, thickness);
+                    break;
+                }
                 if (!hasBackground) NodeShapeRenderer.queueFillRect(g, x, y, x + sz, y + sz, fill);
                 NodeShapeRenderer.queueFillRect(g, x, y, x + sz, y + thickness, border);
                 NodeShapeRenderer.queueFillRect(g, x, y + sz - thickness, x + sz, y + sz, border);
@@ -460,7 +474,11 @@ public class NodeRenderer {
                 if (tex != null) NodeShapeRenderer.blitCustomShape(g, tex, x, y, sz, sz, color);
                 else NodeShapeRenderer.queueFillRect(g, x, y, x + sz, y + sz, color);
             }
-            default -> NodeShapeRenderer.queueFillRect(g, x, y, x + sz, y + sz, color);
+            default -> {
+                NodePolygons.Poly poly = NodePolygons.get(shape);
+                if (poly != null) NodeShapeRenderer.fillPolyShape(g, poly, x, y, sz, color);
+                else NodeShapeRenderer.queueFillRect(g, x, y, x + sz, y + sz, color);
+            }
         }
     }
 

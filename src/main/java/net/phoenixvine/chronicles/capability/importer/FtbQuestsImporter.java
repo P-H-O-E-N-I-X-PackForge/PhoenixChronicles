@@ -1458,7 +1458,7 @@ public class FtbQuestsImporter {
 
     private static String mapShape(String ftb) {
         return switch (ftb == null ? "" : ftb.toLowerCase(Locale.ROOT)) {
-            case "gear" -> "STAR";
+            case "gear" -> "GEAR";
             case "circle" -> "CIRCLE";
             case "diamond" -> "DIAMOND";
             case "hexagon" -> "HEXAGON";
