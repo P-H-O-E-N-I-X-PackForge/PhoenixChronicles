@@ -437,6 +437,16 @@ public class NodeRenderer {
         FrameProfiler.end("node:shape");
     }
 
+    private static void applyPixelSnappedItemPose(GuiGraphics g, float cx, float cy, float scale, float z) {
+        float gs = (float) Minecraft.getInstance().getWindow().getGuiScale();
+        int pixels = Math.max(1, Math.round(16f * scale * gs));
+        float snapped = pixels / (16f * gs);
+        float left = Math.round(cx * gs - pixels / 2f) / gs;
+        float top = Math.round(cy * gs - pixels / 2f) / gs;
+        g.pose().translate(left + 8f * snapped, top + 8f * snapped, z);
+        g.pose().scale(snapped, snapped, 1f);
+    }
+
     public static void withNoIconMipBleed(GuiGraphics g, Runnable render) {
         g.flush();
         int texId = net.minecraft.client.Minecraft.getInstance().getTextureManager()
@@ -609,9 +619,7 @@ public class NodeRenderer {
                 FrameProfiler.begin("node:icon3d");
                 g.pose().pushPose();
                 try {
-                    g.pose().translate(cx, cy, 100f);
-
-                    g.pose().scale(scale, scale, 1f);
+                    applyPixelSnappedItemPose(g, cx, cy, scale, 100f);
 
                     com.mojang.blaze3d.systems.RenderSystem.enableBlend();
                     com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
@@ -730,11 +738,9 @@ public class NodeRenderer {
                     Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS
                             .getValue(ResourceLocation.parse(icon.id));
                     if (item == null || item == Items.AIR) return;
-                    float scale = size / 16f;
                     g.pose().pushPose();
                     try {
-                        g.pose().translate(x + size / 2f, y + size / 2f, 100f);
-                        g.pose().scale(scale, scale, 1f);
+                        applyPixelSnappedItemPose(g, x + size / 2f, y + size / 2f, size / 16f, 100f);
                         ItemStack groupIconStack = new ItemStack(item);
                         withNoIconMipBleed(g, () -> g.renderItem(groupIconStack, -8, -8));
                     } finally {
