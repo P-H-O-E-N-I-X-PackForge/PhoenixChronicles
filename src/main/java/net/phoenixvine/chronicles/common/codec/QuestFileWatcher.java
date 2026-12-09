@@ -54,7 +54,7 @@ public final class QuestFileWatcher {
                         if (kind == StandardWatchEventKinds.OVERFLOW) continue;
                         Path changed = ((WatchEvent<Path>) event).context();
                         String name = changed.toString();
-                        if (name.endsWith(".snbt") || name.endsWith(".txt") || name.endsWith(".yml")) {
+                        if (isQuestContent((Path) key.watchable(), name)) {
                             relevant = true;
                         }
 
@@ -93,6 +93,12 @@ public final class QuestFileWatcher {
             watchThread = null;
         }
         serverRef = null;
+    }
+
+    private static boolean isQuestContent(Path dir, String name) {
+        // seen_quests is per-player read state the client writes while the book is open
+        if (dir.endsWith("seen_quests")) return false;
+        return name.endsWith(".snbt") || name.endsWith(".txt") || name.endsWith(".yml");
     }
 
     private static void maybeReload() {
