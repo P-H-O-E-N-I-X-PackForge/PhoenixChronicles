@@ -22,6 +22,10 @@ sourceSets {
     gtm8 {
         java.srcDir 'src/gtm8/java'
     }
+    test {
+        compileClasspath += sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
 }
 
 repositories {
@@ -40,13 +44,13 @@ repositories {
         url = uri("https://repo.repsy.io/mvn/user75142941/phoenixsuite")
     }
     maven {
-        name 'FirstDarkDev'
-        url "https://maven.firstdark.dev/snapshots/"
+        name = 'FirstDarkDev'
+        url = "https://maven.firstdark.dev/snapshots/"
     }
-    maven { // Registrate
+    maven {
+        // Registrate
         url = "https://maven.tterrag.com/"
         content {
-            // need to be specific here due to version overlaps
             includeGroup("com.tterrag.registrate")
         }
     }
@@ -59,8 +63,8 @@ repositories {
         url = "https://maven.theillusivec4.top/"
     }
     maven {
-        // Curse Forge File
-        url "https://cursemaven.com/"
+        // CurseForge File
+        url = "https://cursemaven.com/"
         content {
             includeGroup "curse.maven"
         }
@@ -100,6 +104,15 @@ group = maven_group
 base { archivesName = archives_base_name }
 java { sourceCompatibility = targetCompatibility = JavaVersion.VERSION_17 }
 
+configurations {
+    gtm8CompileOnly.extendsFrom(compileOnly, implementation)
+    gtm8RuntimeOnly.extendsFrom(runtimeOnly)
+}
+
+def gtm8Remapped = obfuscation.createRemappingConfiguration(configurations.gtm8CompileOnly)
+sourceSets.gtm8.compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+sourceSets.gtm8.runtimeClasspath += sourceSets.gtm8.output + gtm8Remapped
+
 legacyForge {
     version = project.minecraft_version + '-' + project.forge_version
 
@@ -112,6 +125,7 @@ legacyForge {
         configureEach {
             systemProperty 'forge.logging.markers', 'REGISTRIES'
             logLevel = org.slf4j.event.Level.DEBUG
+            taskBefore tasks.named('compileGtm8Java')
         }
         client {
             client()
@@ -128,8 +142,13 @@ legacyForge {
         data {
             data()
             sourceSet = sourceSets.main
-            programArguments.addAll('--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath())
-            programArguments.addAll('--existing-mod', 'gtceu')
+            programArguments.addAll(
+                    '--mod', project.mod_id,
+                    '--all',
+                    '--output', file('src/generated/resources/').getAbsolutePath(),
+                    '--existing', file('src/main/resources/').getAbsolutePath(),
+                    '--existing-mod', 'gtceu'
+            )
         }
         gameTestServer {
             type = 'gameTestServer'
@@ -149,14 +168,9 @@ legacyForge {
 
 mixin {
     add sourceSets.main, 'phoenix_chronicles.refmap.json'
+    add sourceSets.gtm8, 'phoenix_chronicles.refmap.json'
     config 'phoenix_chronicles.mixins.json'
 }
-
-configurations {
-    gtm8CompileOnly.extendsFrom(compileOnly, implementation)
-}
-def gtm8Remapped = obfuscation.createRemappingConfiguration(configurations.gtm8CompileOnly)
-sourceSets.gtm8.compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
 
 apply from: "$rootDir/gradle/scripts/spotless.gradle"
 
@@ -170,9 +184,9 @@ dependencies {
     modCompileOnly("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
     modCompileOnly("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
     modRuntimeOnly("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
+    modCompileOnly("dev.emi:emi-forge:${emi_version}+${minecraft_version}")
     modRuntimeOnly("dev.emi:emi-forge:${project.findProperty('gtm') == '8' ? '1.1.24' : emi_version}+${minecraft_version}")
     modRuntimeOnly("curse.maven:jade-324717:5390389")
-    modCompileOnly("dev.emi:emi-forge:${emi_version}+${minecraft_version}")
 
     modCompileOnly("net.phoenix.core:Phantasia:${phantasia_version}")
     // Phantasia 4.0.3 still calls GTRegistrate.registerRegistrate(), which the GT 8 snapshot removed, so it is left out
@@ -183,6 +197,7 @@ dependencies {
 
     modRuntimeOnly("dev.architectury:architectury-forge:${architectury_version}")
     modCompileOnly("dev.ftb.mods:ftb-library-forge:${ftblibrary_version}")
+    modRuntimeOnly("dev.ftb.mods:ftb-library-forge:${ftblibrary_version}")
     modCompileOnly("dev.ftb.mods:ftb-teams-forge:${ftbteams_version}")
 
     modCompileOnly("dev.latvian.mods:kubejs-forge:${kubejs_version}")
@@ -197,18 +212,16 @@ dependencies {
     modCompileOnly("top.theillusivec4.curios:curios-forge:${curios_version}")
     modRuntimeOnly("top.theillusivec4.curios:curios-forge:${curios_version}")
 
-    modRuntimeOnly("dev.ftb.mods:ftb-library-forge:${ftblibrary_version}")
-  //  modRuntimeOnly("dev.ftb.mods:ftb-teams-forge:${ftbteams_version}")
+    modCompileOnly("net.phoenixvine.guilds:phoenix_guilds:1.6.3")
+    modRuntimeOnly("net.phoenixvine.guilds:phoenix_guilds:1.6.3")
 
-    modCompileOnly('net.phoenixvine.guilds:phoenix_guilds:1.6.3')
-    modRuntimeOnly('net.phoenixvine.guilds:phoenix_guilds:1.6.3')
-
-    jarJar(modImplementation("net.phoenixvine.wiki:phoenix_wiki:1.6"))
+    // Matches mod_version=1.8 published to mavenLocal() by Phoenix Wiki
+    jarJar(modImplementation("net.phoenixvine.wiki:phoenix_wiki:1.8"))
 
     modCompileOnly("net.phoenix.phoenix_archive:phoenix_archive:${phoenix_archive_version}")
-    modCompileOnly("net.phoenix.chromatic_codes:chromatic_codes:${chromatic_codes_version}")
     modRuntimeOnly("net.phoenix.phoenix_archive:phoenix_archive:${phoenix_archive_version}")
 
+    modCompileOnly("net.phoenix.chromatic_codes:chromatic_codes:${chromatic_codes_version}")
     modRuntimeOnly("net.phoenix.chromatic_codes:chromatic_codes:${chromatic_codes_version}")
 
     modCompileOnly("net.phoenix.core:PhoenixCore:${phoenixcore_version}:slim") { transitive = false }
@@ -224,14 +237,13 @@ dependencies {
     // Which GregTech the dev client/server runs: 7.x by default, GT 8 snapshot with -Pgtm=8, or any exact version with -Pgtm=<version> (e.g. -Pgtm=8.0.0).
     modRuntimeOnly("com.gregtechceu.gtceu:gtceu-${minecraft_version}:${project.findProperty('gtm') == '8' ? gtceu8_version : (project.findProperty('gtm') ?: gtceu_version)}:slim") { transitive = false }
 
-
-
     modCompileOnly("com.lowdragmc.ldlib:ldlib-forge-${minecraft_version}:${ldlib_version}") { transitive = false }
-    modCompileOnly("com.tterrag.registrate:Registrate:${registrate_version}")
-    modCompileOnly("curse.maven:configuration-444699:5840405") // Configuration 3.1.0 (GregTech 8 needs 3.1+)
-
     modRuntimeOnly("com.lowdragmc.ldlib:ldlib-forge-${minecraft_version}:${ldlib_version}") { transitive = false }
+
+    modCompileOnly("com.tterrag.registrate:Registrate:${registrate_version}")
     modRuntimeOnly("com.tterrag.registrate:Registrate:${registrate_version}")
+
+    modCompileOnly("curse.maven:configuration-444699:5840405") // Configuration 3.1.0 (GregTech 8 needs 3.1+)
     modRuntimeOnly("curse.maven:configuration-444699:5840405") // Configuration 3.1.0 (GregTech 8 needs 3.1+)
 
     compileOnly 'org.projectlombok:lombok:1.18.24'
@@ -239,13 +251,6 @@ dependencies {
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-}
-
-sourceSets {
-    test {
-        compileClasspath += sourceSets.main.compileClasspath
-        runtimeClasspath += sourceSets.main.runtimeClasspath
-    }
 }
 
 tasks.named('test', Test).configure {
@@ -278,6 +283,7 @@ tasks.named('jar', Jar).configure {
     }
     finalizedBy 'reobfJar'
 }
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = "UTF-8"
     options.release.set(17)
